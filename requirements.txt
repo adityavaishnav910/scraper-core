@@ -1,0 +1,8 @@
+requests
+selenium
+Pillow
+openpyxl
+reportlab
+ddddocr
+pytesseract
+PyYAML

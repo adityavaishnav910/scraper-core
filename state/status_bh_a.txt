@@ -1,0 +1,5 @@
+[bh_a] Uptime 1h 10m | is run me bacha 4h 29m
+- bhuiyan_1: ruka (last exit 0) | runs 7 | bheje 3724
+- bhuiyan_2: ruka (last exit 0) | runs 7 | bheje 1006
+- bhuiyan_3: running (0h 03m se) | runs 7 | bheje 4839
+(at 13-11 00:28 UTC)

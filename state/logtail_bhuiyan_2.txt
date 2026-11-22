@@ -1,0 +1,61 @@
+(log at 13-11 00:28 UTC)
+Sab ho gaya.
+Chromium 156 | ChromeDriver 156
+===== SECTION A (run) | koshish 1/4 =====
+
+============================================================
+🚀 [A] शुरू: 33 जिला
+============================================================
+
+[A CRASH] MaxRetryError @ increment:555: HTTPConnectionPool(host='localhost', port=48389): Max retries exceeded with url: /session/4c0c3349bddc7bea590aef5be091f772/url (Caused by NewConnectionError("HTTPConnection(host='localhost', port=48389): Failed to establish a new connection: [Errno 111] Connection refused"))
+[A] Chrome mar gaya, 20 sec baad naya Chrome ke saath dobara (progress se aage)
+===== SECTION A (run) | koshish 2/4 =====
+
+============================================================
+🚀 [A] शुरू: 33 जिला
+============================================================
+
+[A CRASH] MaxRetryError @ increment:555: HTTPConnectionPool(host='localhost', port=45551): Max retries exceeded with url: /session/aad5c57b3ab6b6f67625ba2f14be6bad/element/f.BB3E2FAE24A47E9FD781AF4808FF24F4.d.80418B874BE91906B39B6A99071AE851.e.196/text (Caused by NewConnectionError("HTTPConnection(host='localhost', port=45551): Failed to e
+[A] Chrome mar gaya, 20 sec baad naya Chrome ke saath dobara (progress se aage)
+===== SECTION A (run) | koshish 3/4 =====
+
+============================================================
+🚀 [A] शुरू: 33 जिला
+============================================================
+
+[A] बिलासपुर: 12 तहसील
+[A CRASH] MaxRetryError @ increment:555: HTTPConnectionPool(host='localhost', port=56173): Max retries exceeded with url: /session/fc510423ef31502d3e257d3eb7bd914a/element (Caused by NewConnectionError("HTTPConnection(host='localhost', port=56173): Failed to establish a new connection: [Errno 111] Connection refused"))
+[A] Chrome mar gaya, 20 sec baad naya Chrome ke saath dobara (progress se aage)
+===== SECTION A (run) | koshish 4/4 =====
+
+============================================================
+🚀 [A] शुरू: 33 जिला
+============================================================
+
+[A] बिलासपुर: 12 तहसील
+[A] बिलासपुर/कोटा: 51 गाँव
+[A] गाँव 1/51: बिलासपुर/कोटा/अमने (00005) - 4004127
+[A] बिलासपुर/कोटा/अमने (00005) - 4004127: base 1667
+[A] [1/1667] 2
+[A] [2/1667] 8
+[A] base 8 -> ['8']
+      -> 8
+   [A ERROR] 8: TimeoutException @ until:121
+[A] [RETRY] 8: try 1/5 adhoora, dobara...
+[A] base 8 -> ['8']
+      -> 8
+   [A ERROR] 8: TimeoutException @ until:121
+[A] [RETRY] 8: try 2/5 adhoora, dobara...
+[A] base 8 -> ['8']
+      -> 8
+   [A ERROR] 8: TimeoutException @ until:121
+[A] [RETRY] 8: try 3/5 adhoora, dobara...
+[A] base 8 -> ['8']
+      -> 8
+   [A ERROR] 8: TimeoutException @ until:121
+[A] [RETRY] 8: try 4/5 adhoora, dobara...
+   [A ERROR] 8 suggestions: MaxRetryError @ increment:555
+   [A ERROR try 1/1] बिलासपुर/कोटा/अमने (00005) - 4004127: MaxRetryError @ increment:555 HTTPConnectionPool(host='localhost', port=38067): Max retries exceeded with url: /session/d5ae49c200
+[A CRASH] MaxRetryError @ increment:555: HTTPConnectionPool(host='localhost', port=38067): Max retries exceeded with url: /session/d5ae49c200ace934cf03503d53a74f47/execute/sync (Caused by NewConnectionError("HTTPConnection(host='localhost', port=38067): Failed to establish a new connection: [Errno 111] Connection refused"))
+[A] Chrome mar gaya, 20 sec baad naya Chrome ke saath dobara (progress se aage)
+Sab ho gaya.

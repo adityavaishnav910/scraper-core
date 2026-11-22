@@ -1,0 +1,61 @@
+(log at 13-11 00:34 UTC)
+    [NOT FOUND] 1223100074 -> 2022 mein record nahi mila
+  [DONE] 1223100074 -- kisi bhi year mein result nahi mila
+
+=== 26 : 1223100075 (baaki list: 999373) ===
+  Roll 1223100075 -> Year 2022 try kar rahe hain...
+    [OCR-HEX] reads: ['2377DC', '1377DC', 'A377DC', '2377DC']
+    [OCR] captcha khud padha: 2377DC
+    [NOT FOUND] 1223100075 -> 2022 mein record nahi mila
+  [DONE] 1223100075 -- kisi bhi year mein result nahi mila
+
+=== 27 : 1223100076 (baaki list: 999373) ===
+  Roll 1223100076 -> Year 2022 try kar rahe hain...
+    [OCR-HEX] reads: ['4B794A', '4B794A', '4B794A']
+    [OCR] captcha khud padha: 4B794A
+    [FOUND] 1223100076 -> 2022
+
+=== 28 : 1223100077 (baaki list: 999373) ===
+  Roll 1223100077 -> Year 2022 try kar rahe hain...
+    [OCR-HEX] reads: ['5C4C1A', '5C4C1A', '5C4C1A']
+    [OCR] captcha khud padha: 5C4C1A
+    [FOUND] 1223100077 -> 2022
+
+=== 29 : 1223100078 (baaki list: 999373) ===
+  Roll 1223100078 -> Year 2022 try kar rahe hain...
+    [OCR-HEX] reads: ['B4450F']
+    [OCR] reads: ['B4450F', 'B424450F', 'B4450F', 'B4450F']
+    [OCR] captcha khud padha: B4450F
+    [NOT FOUND] 1223100078 -> 2022 mein record nahi mila
+  [DONE] 1223100078 -- kisi bhi year mein result nahi mila
+
+=== 30 : 1223100079 (baaki list: 999373) ===
+  Roll 1223100079 -> Year 2022 try kar rahe hain...
+    [OCR-HEX] reads: []
+    [OCR] reads: ['F7B8E92', 'F7B8E92', 'F7B8E92', 'F7B8E92']
+    [OCR] captcha padha nahi gaya (1/3) -- refresh
+    [OCR-HEX] reads: ['2AC6CF', '24660F', '24660F', '24660F']
+    [OCR] captcha khud padha: 24660F
+    [FOUND] 1223100079 -> 2022
+[TIME] Elapsed: 1093.7s / 18.23min / 0.304hr | Done: 30 | Avg/roll: 36.4s / 0.61min / 0.010hr | Max/roll: 56.2s / 0.94min / 0.016hr | ETA: 36412453.0s / 606874.22min / 10114.570hr
+
+=== 31 : 1223100080 (baaki list: 999373) ===
+  Roll 1223100080 -> Year 2022 try kar rahe hain...
+    [OCR-HEX] reads: ['4EEF7E']
+    [OCR] reads: ['4EFE75E', '4EE7E', '4EEF75E', '45EEF7E']
+    [OCR] captcha padha nahi gaya (1/3) -- refresh
+    [OCR-HEX] reads: ['9174D5', '9174D5', '9174D5', '9174D5']
+    [OCR] captcha khud padha: 9174D5
+    [FOUND] 1223100080 -> 2022
+
+=== 32 : 1223100081 (baaki list: 999373) ===
+  Roll 1223100081 -> Year 2022 try kar rahe hain...
+    [OCR-HEX] reads: ['FDFA9A']
+    [OCR] reads: ['FDFAA', 'FDFAA', 'FDAA', 'FDFAA']
+    [OCR] captcha padha nahi gaya (1/3) -- refresh
+    [OCR-HEX] reads: ['41EE83', '41EE83', '41EE83', '41EE83']
+    [OCR] captcha khud padha: 41EE83
+    [FOUND] 1223100081 -> 2022
+
+=== 33 : 1223100082 (baaki list: 999373) ===
+  Roll 1223100082 -> Year 2022 try kar rahe hain...

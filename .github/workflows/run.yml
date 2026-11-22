@@ -1,0 +1,101 @@
+name: Run Bots
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      selftest:
+        description: 'Self-test run (no chain dispatch)'
+        required: false
+        default: 'false'
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+      DB_BOT_TOKEN: ${{ secrets.DB_BOT_TOKEN }}
+      OWNER_CHAT_ID: ${{ secrets.OWNER_CHAT_ID }}
+      BOT1_TOKEN: ${{ secrets.BOT1_TOKEN }}
+      BOT2_TOKEN: ${{ secrets.BOT2_TOKEN }}
+      BOT3_TOKEN: ${{ secrets.BOT3_TOKEN }}
+      BOT4_TOKEN: ${{ secrets.BOT4_TOKEN }}
+      BOT5_TOKEN: ${{ secrets.BOT5_TOKEN }}
+      BOT6_TOKEN: ${{ secrets.BOT6_TOKEN }}
+      BOT7_TOKEN: ${{ secrets.BOT7_TOKEN }}
+      BOT8_TOKEN: ${{ secrets.BOT8_TOKEN }}
+      BOT9_TOKEN: ${{ secrets.BOT9_TOKEN }}
+      UDISE_USER_1: ${{ secrets.UDISE_USER_1 }}
+      UDISE_PASS_1: ${{ secrets.UDISE_PASS_1 }}
+      UDISE_USER_2: ${{ secrets.UDISE_USER_2 }}
+      UDISE_PASS_2: ${{ secrets.UDISE_PASS_2 }}
+      UDISE_USER_4: ${{ secrets.UDISE_USER_4 }}
+      UDISE_PASS_4: ${{ secrets.UDISE_PASS_4 }}
+      UDISE_USER_5: ${{ secrets.UDISE_USER_5 }}
+      UDISE_PASS_5: ${{ secrets.UDISE_PASS_5 }}
+      UDISE_USER_6: ${{ secrets.UDISE_USER_6 }}
+      UDISE_PASS_6: ${{ secrets.UDISE_PASS_6 }}
+      UDISE_USER_7: ${{ secrets.UDISE_USER_7 }}
+      UDISE_PASS_7: ${{ secrets.UDISE_PASS_7 }}
+      UDISE_BOT_TOKEN: ${{ secrets.UDISE_BOT_TOKEN }}
+      UDISE_CHAT_ID: ${{ secrets.UDISE_CHAT_ID }}
+      AADHAR_SECRET: ${{ secrets.AADHAR_SECRET }}
+      ABC_ID_SECRET: ${{ secrets.ABC_ID_SECRET }}
+      INDIA_PROXY: ${{ secrets.INDIA_PROXY }}
+      DATA_DIR: data
+      GITHUB_ACTIONS: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Tesseract OCR + versions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr
+          tesseract --version 2>&1 | head -1 || true
+          google-chrome --version || true
+          chromedriver --version || true
+
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      - name: Install ddddocr (optional)
+        run: pip install ddddocr || true
+
+      - name: Decrypt DPV credentials
+        env:
+          DPV_CRED_KEY: ${{ secrets.DPV_CRED_KEY }}
+        run: |
+          if [ -f data/credentials_clean.txt.enc ] && [ -n "$DPV_CRED_KEY" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -in data/credentials_clean.txt.enc -out data/credentials_clean.txt -k "$DPV_CRED_KEY"
+            echo "decrypted"
+          else
+            echo "skip: enc file ya key missing"
+          fi
+
+      - name: Agla run shuru karo (chain)
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ secrets.MYCODE_PAT }}
+        run: |
+          rc=0
+          python runner_main.py > $RUNNER_TEMP/bots.log 2>&1 || rc=$?
+          echo "runner_main exit code: $rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::runner_main exit code $rc"
+            grep -E '^[A-Za-z_.]*(Error|Exception)' $RUNNER_TEMP/bots.log | cut -c1-160 | sed -E 's/[0-9]{6,}/<num>/g' | tail -20 || true
+          fi
+          exit 0
+
+      - name: Agla run shuru karo (chain dispatch)
+        if: ${{ always() && github.event.inputs.selftest != 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.MYCODE_PAT }}
+        run: gh workflow run run.yml --repo ${{ github.repository }}
