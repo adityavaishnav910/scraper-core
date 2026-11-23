@@ -81,6 +81,25 @@ NET_ERROR_WORDS = ["net::ERR", "ERR_NAME_NOT_RESOLVED", "ERR_INTERNET_DISCONNECT
 
 os.makedirs(SHOTS_DIR, exist_ok=True)
 TG_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
+
+def bot_token_for_year(year):
+    """CGBSE 2-bot split: 2015 tak = CGBSE_OLD_BOT_TOKEN, 2015 ke baad = CGBSE_NEW_BOT_TOKEN."""
+    try:
+        y = int(str(year))
+    except Exception:
+        y = None
+    old_tok = os.environ.get("CGBSE_OLD_BOT_TOKEN", "").strip()
+    new_tok = os.environ.get("CGBSE_NEW_BOT_TOKEN", "").strip()
+    if y is not None and y <= 2015 and old_tok:
+        return old_tok
+    if new_tok:
+        return new_tok
+    return BOT_TOKEN
+
+
+def tg_api_for_year(year):
+    return f"https://api.telegram.org/bot{bot_token_for_year(year)}"
+
 import sys as _s, os as _o
 _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
 from rotator import Rotator
@@ -156,12 +175,12 @@ def tg_send_message(text, retries=3):
             print(f"    [TG ERROR] db send_message: {type(e).__name__}")
     return ok
 
-def tg_send_photo(path, caption="", retries=5):
+def tg_send_photo(path, caption="", retries=5, year=None):
     _st.ev("cgbse", caption, "file")
     for _ in range(retries):
         try:
             with open(path, "rb") as f:
-                r = requests.post(f"{TG_API}/sendPhoto",
+                r = requests.post(f"{tg_api_for_year(year)}/sendPhoto",
                                   data={"chat_id": CHANNEL_ID, "caption": caption},
                                   files={"photo": f}, timeout=60).json()
             if r.get("ok"):
@@ -173,12 +192,12 @@ def tg_send_photo(path, caption="", retries=5):
         time.sleep(2)
     return False
 
-def tg_send_document(path, caption="", retries=3):
+def tg_send_document(path, caption="", retries=3, year=None):
     _st.ev("cgbse", caption, "file")
     for _ in range(retries):
         try:
             with open(path, "rb") as f:
-                r = requests.post(f"{TG_API}/sendDocument",
+                r = requests.post(f"{tg_api_for_year(year)}/sendDocument",
                                   data={"chat_id": CHANNEL_ID, "caption": caption},
                                   files={"document": f}, timeout=60).json()
             if r.get("ok"):
@@ -340,7 +359,7 @@ def report_error(driver, roll, year, e):
         try:
             p = os.path.join(SHOTS_DIR, f"_error_{roll}_{year}.png")
             driver.save_screenshot(p)
-            tg_send_photo(p, caption=f"ERROR {roll}/{year}\n{msg}\n{url}")
+            tg_send_photo(p, caption=f"ERROR {roll}/{year}\n{msg}\n{url}", year=year)
             _error_shots_sent += 1
         except Exception:
             pass
@@ -596,7 +615,7 @@ def send_captcha_and_get_reply(driver, roll, year, attempt, force_manual=False):
     last_id = tg_get_last_update_id()
     cap = (f"Roll {roll} | Year {year} | try {attempt}/{MAX_CAPTCHA_TRIES}\n"
            f"Captcha reply karo (seedha channel mein type karo):")
-    if not tg_send_photo(shot, caption=cap):
+    if not tg_send_photo(shot, caption=cap, year=year):
         raise ConnectionError("net::ERR_TELEGRAM_SEND_FAILED")
 
     print(f"    [WAIT] Captcha bheja ({roll}, {year}, try {attempt}) -- channel mein reply karo...")
@@ -689,7 +708,7 @@ def send_notfound_screenshot(driver, roll, year):
     try:
         p = os.path.join(SHOTS_DIR, f"_notfound_{roll}_{year}.png")
         driver.save_screenshot(p)
-        tg_send_photo(p, caption=f"NOT FOUND page: {roll} / {year}")
+        tg_send_photo(p, caption=f"NOT FOUND page: {roll} / {year}", year=year)
         _notfound_shots_sent += 1
     except Exception:
         pass
@@ -795,8 +814,8 @@ def process_one(driver, wait, roll):
                 if outcome == "FOUND":
                     shot = save_result_image(driver, roll, year)
                     cap = f"Result mil gaya!\nRoll: {roll}\nYear: {year}"
-                    if not tg_send_document(shot, caption=cap):   # document = Telegram compress nahi karta
-                        tg_send_photo(shot, caption=cap)
+                    if not tg_send_document(shot, caption=cap, year=year):   # document = Telegram compress nahi karta
+                        tg_send_photo(shot, caption=cap, year=year)
                     print(f"    [FOUND] {roll} -> {year}")
                     save_progress(roll, f"FOUND_{year}")
                     PREFERRED_YEAR = year
