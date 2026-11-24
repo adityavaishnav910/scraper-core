@@ -599,7 +599,9 @@ def poll_loop():
 # ----------------------------------------------------------------- selftest
 def selftest():
     res = []
-    names = ["UDISE_BOT_TOKEN", "CGBSE_BOT_TOKEN", "CSPDCL_BOT_TOKEN", "DPV_BOT_TOKEN"] + \
+    names = ["UDISE_BOT_TOKEN", "CGBSE_OLD_BOT_TOKEN", "CGBSE_NEW_BOT_TOKEN",
+             "CSPDCL10_BOT_TOKEN", "CSPDCL7_BOT_TOKEN", "DPV_BOT_TOKEN",
+             "BHUNAKSHA_BOT_TOKEN"] + \
             ["BHUIYAN%d_BOT_TOKEN" % i for i in range(1, 7)] + \
             ["BHUIYAN_DIST%d_BOT_TOKEN" % i for i in range(1, 12)] + \
             ["ISTIHAR_BOT_TOKEN"]
