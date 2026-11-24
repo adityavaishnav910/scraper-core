@@ -326,8 +326,6 @@ def run_one_bp(d, wait, bp, timer, max_tries=MAX_TRIES_PER_BP):
 
 def main():
     import datetime
-    print("[PAUSE] CSPDCL abhi ke liye band hai (IP/location issue ke karan, manual decision pending).")
-    return
     if not os.path.exists(BP_FILE) or os.path.getsize(BP_FILE) < 1000:
         print("[GEN] BP list file-based nahi mili, 1.1 crore numbers generate kar rahe hain...")
         with open(BP_FILE, "w") as f:
