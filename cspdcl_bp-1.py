@@ -41,12 +41,17 @@ DOWNLOAD_DIR = (__import__("os").environ.get("DATA_DIR") or "/data/data/com.term
 # use hota hai -- jab aap bot banao, bas yahan token daal dena,
 # baaki code me kuch badalne ki zaroorat nahi.
 # ---------------------------------------------------------------
-BOT_SLOT_1 = __import__("os").environ.get("BOT1_TOKEN", "dummy")
-BOT_SLOT_2 = ""   # doosra reserve bot (load split / backup ke liye)
+CSPDCL10_BOT_TOKEN = os.environ.get("CSPDCL10_BOT_TOKEN", "")
+CSPDCL7_BOT_TOKEN  = os.environ.get("CSPDCL7_BOT_TOKEN", "")
+BOT_TOKEN  = CSPDCL10_BOT_TOKEN or CSPDCL7_BOT_TOKEN or "dummy"  # default -- asli per-number split agle patch me TG_API call-sites par
 
-_btf = os.path.join(DOWNLOAD_DIR, "bot_token.txt")
-_default_token = open(_btf).read().strip() if os.path.exists(_btf) else "dummy"
-BOT_TOKEN  = BOT_SLOT_1 or _default_token
+
+def tg_api_for_account(acc_no):
+    """CSPDCL digit-split: 10-digit account number = apna bot, 7-digit = dusra bot."""
+    digits = len(str(acc_no).strip())
+    tok = CSPDCL10_BOT_TOKEN if digits >= 10 else CSPDCL7_BOT_TOKEN
+    tok = tok or BOT_TOKEN
+    return f"https://api.telegram.org/bot{tok}"
 CHANNEL_ID = "-1003928893886"
 
 BP_FILE       = os.path.join(DOWNLOAD_DIR, "bp_numbers.txt")
@@ -120,16 +125,16 @@ class Timer:
 
 
 # ---------- Telegram ----------
-def tg_photo(path, caption, retries=5):
+def tg_photo(path, caption, retries=5, bp=None):
     _st.ev("cspdcl", caption, "file")
+    api = tg_api_for_account(bp) if bp is not None else TG_API
     for _ in range(retries):
         try:
             with open(path, "rb") as f:
-                r = requests.post(f"{ROT.api()}/sendPhoto",
+                r = requests.post(f"{api}/sendPhoto",
                                   data={"chat_id": CHANNEL_ID, "caption": caption},
                                   files={"photo": f}, timeout=60).json()
             if r.get("ok"):
-                ROT.unit_done()
                 return True
             print("   [TG]", r.get("description"))
         except Exception as e:
@@ -289,7 +294,7 @@ def process(d, wait, bp):
     text = wait_result(d, before)
     path = os.path.join(SHOTS_DIR, f"{bp}.png")
     shot_modal(d, path)
-    ok = tg_photo(path, f"BP {bp}")
+    ok = tg_photo(path, f"BP {bp}", bp=bp)
     try:
         js_click(d, d.find_element(By.XPATH, CLOSE_XPATH))
     except Exception:
