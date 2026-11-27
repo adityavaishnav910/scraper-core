@@ -767,7 +767,11 @@ def headless_captcha_login(driver):
         save_captcha_image(driver)
 
         captcha = None
-        if ocr_fails < OCR_MAX_TRIES:
+        # OCR hamesha KUCH na kuch guess de deti hai (kabhi bhi None nahi),
+        # isliye purana Telegram-fallback kabhi trigger hi nahi hota tha.
+        # Fix: aakhri (3rd) attempt guaranteed Telegram human-reply se.
+        force_human = (attempt == 3)
+        if not force_human and ocr_fails < OCR_MAX_TRIES:
             guess = ocr_guess_captcha(CAPTCHA_IMG)
             if guess:
                 print(f"    [OCR] captcha khud padha: {guess}")
@@ -776,6 +780,8 @@ def headless_captcha_login(driver):
             else:
                 ocr_fails += 1
                 print(f"    [OCR] padh nahi paaya ({ocr_fails}/{OCR_MAX_TRIES})")
+        elif force_human:
+            print("    [FORCE] aakhri attempt -- Telegram se poochte hain (OCR skip)")
 
         if captcha is None:
             # Telegram fallback -- wahi channel, photo bhejo reply ka wait karo
