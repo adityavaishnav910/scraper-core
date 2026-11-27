@@ -679,25 +679,34 @@ def _ocr_guess_old(path):
     except Exception:
         return None
 
+    from PIL import ImageFilter
     resample = getattr(Image, "Resampling", Image).BICUBIC
-    thresholds = (95, 105, 115, 125, 135)
+    thresholds = (85, 95, 105, 115, 125, 135, 145)
+    psm_modes = (7, 8)
+    jobs = [(t, p) for t in thresholds for p in psm_modes]
 
-    def read_one(t):
-        b = g.point(lambda p: 255 if p > t else 0)
+    def read_one(job):
+        t, p = job
+        b = g.point(lambda v: 255 if v > t else 0)
+        b = b.filter(ImageFilter.MedianFilter(3))
         b = ImageOps.expand(b, border=30, fill=255)
-        tmp = f"{path}.ocr{t}.png"
+        tmp = f"{path}.ocr{t}_{p}.png"
         b.save(tmp)
         out = subprocess.run(
-            ["tesseract", tmp, "stdout", "--psm", "7", "--oem", "1",
+            ["tesseract", tmp, "stdout", "--psm", str(p), "--oem", "1",
              "-c", "tessedit_char_whitelist=0123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"],
             capture_output=True, text=True, timeout=30).stdout
+        try:
+            os.remove(tmp)
+        except Exception:
+            pass
         return re.sub(r"[^0-9A-Za-z]", "", out)
 
     try:
         g = Image.open(path).convert("L")
         g = g.resize((g.width * 4, g.height * 4), resample)
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            reads = [r for r in ex.map(read_one, thresholds) if r]
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            reads = [r for r in ex.map(read_one, jobs) if r]
     except Exception as e:
         print(f"    [OCR] error: {type(e).__name__}: {e}")
         return None
