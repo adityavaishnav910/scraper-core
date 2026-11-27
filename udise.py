@@ -714,12 +714,16 @@ def _ocr_guess_old(path):
     print(f"    [OCR] reads: {reads}")
     if not reads:
         return None
-    # sabse common length wale reads lo, phir unme sabse common string
+    # sabse common length wale reads lo, phir HAR position par alag vote
+    # (poori-string match ke bajaye -- ek single read 100% sahi na ho
+    # tab bhi position-wise majority se sahi jawab ban sakta hai)
     from collections import Counter as _C
     lens = _C(len(r) for r in reads)
     best_len = lens.most_common(1)[0][0]
     same_len = [r for r in reads if len(r) == best_len]
-    return _C(same_len).most_common(1)[0][0]
+    result = "".join(_C(chars).most_common(1)[0][0] for chars in zip(*same_len))
+    print(f"    [OCR] position-vote result: {result}")
+    return result
 
 def save_captcha_image(driver):
     from selenium.webdriver.common.by import By
