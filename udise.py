@@ -1157,12 +1157,16 @@ def process_current_class_section(driver, wait, class_name, section_name, timer,
     print(f"  [{class_name}-{section_name}] Total students: {total}")
 
     headers = extract_table_headers(driver)
-    for idx in range(total):
+
+    def _row_worker(idx):
         ok = process_one_row_with_retry(driver, wait, idx, class_name, section_name, timer, headers)
         if not ok:
             last_pass_queue.append((class_name, section_name, idx))
         if (idx + 1) % 10 == 0 or idx + 1 == total:
             print(f"    [TIME] {timer.summary(total)}")
+        return ok
+
+    retry_then_sample(list(range(total)), _row_worker)
 
 def save_to_excel(data_list):
     import openpyxl
@@ -1249,6 +1253,51 @@ def run_for_school(school):
         driver.quit()
         print(f"\n[{school['label']}] Final total students saved: {len(all_students_data)}")
         print(f"[{school['label']}] {timer.summary()}")
+
+def retry_then_sample(items, worker, max_seq_retries=5, sample_size=10):
+    """
+    items: list of cheezein
+    worker(item) -> True (ho gaya) / False (fail)
+    Same point par max_seq_retries baar lagatar fail ho to sample_size
+    random items test karo. Sample me bhi sab fail -> site down/blocked
+    maan ke process rok do. Kam se kam ek sample pass -> normal resume.
+    """
+    import random
+    i = 0
+    fail_streak = 0
+    n = len(items)
+    while i < n:
+        ok = False
+        try:
+            ok = worker(items[i])
+        except Exception as e:
+            print(f"[retry_then_sample] item {items[i]} error: {type(e).__name__}: {e}")
+        if ok:
+            fail_streak = 0
+            i += 1
+            continue
+        fail_streak += 1
+        if fail_streak < max_seq_retries:
+            time.sleep(2)
+            continue
+        print(f"[retry_then_sample] {max_seq_retries}x fail -> {sample_size} random sample test")
+        pool = items[i:] if len(items[i:]) > sample_size else items
+        sample = random.sample(pool, min(sample_size, len(pool)))
+        sample_ok = sum(1 for s in sample if _safe_worker(worker, s))
+        if sample_ok == 0:
+            print("[retry_then_sample] sample me bhi kuch nahi mila -> ruk rahe hain (site down/blocked)")
+            return False
+        fail_streak = 0
+        i += 1
+    return True
+
+
+def _safe_worker(worker, item):
+    try:
+        return worker(item)
+    except Exception:
+        return False
+
 
 def main():
     active_schools = [s for s in SCHOOLS if s.get("username")]
