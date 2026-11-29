@@ -143,10 +143,8 @@ MAX_STUDENT_TRIES = 5
 # MULTI-BOT SLOTS (future 10-bot / 24x7 Oracle setup ke liye jagah) --
 # optional hai: agar token diya to pipeline-summary Telegram par jaata hai.
 # ---------------------------------------------------------------
-BOT_SLOT_1 = __import__("os").environ.get("BOT1_TOKEN", "dummy")
-BOT_SLOT_2 = ""   # doosra reserve bot
 _tgf = (__import__("os").environ.get("DATA_DIR") or "/data/data/com.termux/files/home/storage/shared/Download") + "/bot_token.txt"
-BOT_TOKEN  = BOT_SLOT_1 or (open(_tgf).read().strip() if os.path.exists(_tgf) else "")
+BOT_TOKEN  = __import__("os").environ.get("DPV_BOT_TOKEN", "") or (open(_tgf).read().strip() if os.path.exists(_tgf) else "")
 CHANNEL_ID = "-1003928893886"
 
 import sys as _s2
@@ -1684,7 +1682,52 @@ def _dpv_mark_done(uid):
         pass
 
 
-def main():
+
+def retry_then_sample(items, worker, max_seq_retries=5, sample_size=10):
+    """
+    items: list of cheezein
+    worker(item) -> True (ho gaya) / False (fail)
+    Same point par max_seq_retries baar lagatar fail ho to sample_size
+    random items test karo. Sample me bhi sab fail -> site down/blocked
+    maan ke process rok do. Kam se kam ek sample pass -> normal resume.
+    """
+    import random
+    i = 0
+    fail_streak = 0
+    n = len(items)
+    while i < n:
+        ok = False
+        try:
+            ok = worker(items[i])
+        except Exception as e:
+            print(f"[retry_then_sample] item {items[i]} error: {type(e).__name__}: {e}")
+        if ok:
+            fail_streak = 0
+            i += 1
+            continue
+        fail_streak += 1
+        if fail_streak < max_seq_retries:
+            time.sleep(2)
+            continue
+        print(f"[retry_then_sample] {max_seq_retries}x fail -> {sample_size} random sample test")
+        pool = items[i:] if len(items[i:]) > sample_size else items
+        sample = random.sample(pool, min(sample_size, len(pool)))
+        sample_ok = sum(1 for s in sample if _safe_worker(worker, s))
+        if sample_ok == 0:
+            print("[retry_then_sample] sample me bhi kuch nahi mila -> ruk rahe hain (site down/blocked)")
+            return False
+        fail_streak = 0
+        i += 1
+    return True
+
+
+def _safe_worker(worker, item):
+    try:
+        return worker(item)
+    except Exception:
+        return False
+
+\ndef main():
     from datetime import datetime
     pipeline_start = time.time()
     print("=" * 60)
@@ -1779,12 +1822,15 @@ def main():
                 db_send_student_file(OUTPUT_CSV, f"DPV CSV checkpoint ({len(snap)} students)")
 
         i = 0
-        for uid, pwd in incomplete_list + [('__PHASE2__', None)] + complete_list:
+
+        def _dpv_worker(entry):
+            nonlocal i
+            uid, pwd = entry
             if uid == '__PHASE2__':
                 print("\n" + "-" * 60)
                 print(f"  Ab {len(complete_list)} 'complete' students ko last me verify kar rahe hain...")
                 print("-" * 60)
-                continue
+                return True
             i += 1
             student_start = time.time()
             elapsed_str = fmt_time(time.time() - pipeline_start)
@@ -1799,7 +1845,7 @@ def main():
             if (uid in _DPV_DONE) or student_is_complete(uid, done.get(uid)):
                 print(f"    [OK] Complete hai, skip: {uid}")
                 time_list.append(0.5)
-                continue
+                return True
 
             ok = process_with_retry(uid, pwd, MAX_STUDENT_TRIES)
             if ok and student_is_complete(uid, done.get(uid)):
@@ -1814,6 +1860,9 @@ def main():
             time_list.append(st)
             if len(time_list) > 10:
                 time_list = time_list[-10:]
+            return ok
+
+        retry_then_sample(incomplete_list + [('__PHASE2__', None)] + complete_list, _dpv_worker)
 
         # ---- FINAL LAST-RESORT PASS ----
         if last_pass:

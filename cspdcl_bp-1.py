@@ -324,6 +324,51 @@ def run_one_bp(d, wait, bp, timer, max_tries=MAX_TRIES_PER_BP):
     return False, "FAILED_3_TRY"
 
 
+def retry_then_sample(items, worker, max_seq_retries=5, sample_size=10):
+    """
+    items: list of cheezein
+    worker(item) -> True (ho gaya) / False (fail)
+    Same point par max_seq_retries baar lagatar fail ho to sample_size
+    random items test karo. Sample me bhi sab fail -> site down/blocked
+    maan ke process rok do. Kam se kam ek sample pass -> normal resume.
+    """
+    import random
+    i = 0
+    fail_streak = 0
+    n = len(items)
+    while i < n:
+        ok = False
+        try:
+            ok = worker(items[i])
+        except Exception as e:
+            print(f"[retry_then_sample] item {items[i]} error: {type(e).__name__}: {e}")
+        if ok:
+            fail_streak = 0
+            i += 1
+            continue
+        fail_streak += 1
+        if fail_streak < max_seq_retries:
+            time.sleep(2)
+            continue
+        print(f"[retry_then_sample] {max_seq_retries}x fail -> {sample_size} random sample test")
+        pool = items[i:] if len(items[i:]) > sample_size else items
+        sample = random.sample(pool, min(sample_size, len(pool)))
+        sample_ok = sum(1 for s in sample if _safe_worker(worker, s))
+        if sample_ok == 0:
+            print("[retry_then_sample] sample me bhi kuch nahi mila -> ruk rahe hain (site down/blocked)")
+            return False
+        fail_streak = 0
+        i += 1
+    return True
+
+
+def _safe_worker(worker, item):
+    try:
+        return worker(item)
+    except Exception:
+        return False
+
+
 def main():
     import datetime
     if not os.path.exists(BP_FILE) or os.path.getsize(BP_FILE) < 1000:
@@ -356,13 +401,19 @@ def main():
     last_pass_queue = []   # 3-try ke baad bhi fail -> yahan daalo, sabse last me ek aur try
 
     try:
-        for i, bp in enumerate(todo, 1):
-            print(f"[{i}/{len(todo)}] {bp}")
+        total_todo = len(todo)
+
+        def _bp_worker(entry):
+            idx, bp = entry
+            print(f"[{idx}/{total_todo}] {bp}")
             ok, status = run_one_bp(d, wait, bp, timer)
             if not ok:
                 last_pass_queue.append(bp)
-            if i % 10 == 0 or i == len(todo):
-                print(timer.summary(len(todo)))
+            if idx % 10 == 0 or idx == total_todo:
+                print(timer.summary(total_todo))
+            return ok
+
+        retry_then_sample(list(enumerate(todo, 1)), _bp_worker)
 
         # ---- FINAL LAST-RESORT PASS ----
         if last_pass_queue:
