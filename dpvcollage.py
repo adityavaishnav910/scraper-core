@@ -1727,7 +1727,8 @@ def _safe_worker(worker, item):
     except Exception:
         return False
 
-\ndef main():
+
+def main():
     from datetime import datetime
     pipeline_start = time.time()
     print("=" * 60)
