@@ -1,16 +1,96 @@
 {
   "sync_every_seconds": 600,
   "scripts": [
-    {"name": "udise",      "file": "udise.py",              "group": "main", "interval_seconds": 300},
-    {"name": "cgbse",      "file": "cgbse_marksheet-4.py",  "group": "main", "interval_seconds": 300},
-    {"name": "cspdcl",     "file": "cspdcl_bp-1.py",        "group": "main", "interval_seconds": 300},
-    {"name": "dpvcollage", "file": "dpvcollage.py",         "group": "main", "interval_seconds": 300},
-    {"name": "bhuiyan_1", "file": "bhuiyan_master.py", "group": "bh_a", "interval_seconds": 300, "env": {"BHUIYAN_SHARD": "1", "BHUIYAN_SHARDS": "6"}},
-    {"name": "bhuiyan_2", "file": "bhuiyan_master.py", "group": "bh_a", "interval_seconds": 300, "env": {"BHUIYAN_SHARD": "2", "BHUIYAN_SHARDS": "6"}},
-    {"name": "bhuiyan_3", "file": "bhuiyan_master.py", "group": "bh_a", "interval_seconds": 300, "env": {"BHUIYAN_SHARD": "3", "BHUIYAN_SHARDS": "6"}},
-    {"name": "bhuiyan_4", "file": "bhuiyan_master.py", "group": "bh_b", "interval_seconds": 300, "env": {"BHUIYAN_SHARD": "4", "BHUIYAN_SHARDS": "6"}},
-    {"name": "bhuiyan_5", "file": "bhuiyan_master.py", "group": "bh_b", "interval_seconds": 300, "env": {"BHUIYAN_SHARD": "5", "BHUIYAN_SHARDS": "6"}},
-    {"name": "bhuiyan_6", "file": "bhuiyan_master.py", "group": "bh_b", "interval_seconds": 300, "env": {"BHUIYAN_SHARD": "6", "BHUIYAN_SHARDS": "6"}}
+    {
+      "name": "udise",
+      "file": "udise.py",
+      "group": "main",
+      "interval_seconds": 300
+    },
+    {
+      "name": "cgbse",
+      "file": "cgbse_marksheet-4.py",
+      "group": "main",
+      "interval_seconds": 300
+    },
+    {
+      "name": "cspdcl",
+      "file": "cspdcl_bp-1.py",
+      "group": "main",
+      "interval_seconds": 300
+    },
+    {
+      "name": "dpvcollage",
+      "file": "dpvcollage.py",
+      "group": "main",
+      "interval_seconds": 300
+    },
+    {
+      "name": "bhuiyan_1",
+      "file": "bhuiyan_master.py",
+      "group": "bh_a",
+      "interval_seconds": 300,
+      "env": {
+        "BHUIYAN_SHARD": "1",
+        "BHUIYAN_SHARDS": "6"
+      }
+    },
+    {
+      "name": "bhuiyan_2",
+      "file": "bhuiyan_master.py",
+      "group": "bh_a",
+      "interval_seconds": 300,
+      "env": {
+        "BHUIYAN_SHARD": "2",
+        "BHUIYAN_SHARDS": "6"
+      }
+    },
+    {
+      "name": "bhuiyan_3",
+      "file": "bhuiyan_master.py",
+      "group": "bh_a",
+      "interval_seconds": 300,
+      "env": {
+        "BHUIYAN_SHARD": "3",
+        "BHUIYAN_SHARDS": "6"
+      }
+    },
+    {
+      "name": "bhuiyan_4",
+      "file": "bhuiyan_master.py",
+      "group": "bh_b",
+      "interval_seconds": 300,
+      "env": {
+        "BHUIYAN_SHARD": "4",
+        "BHUIYAN_SHARDS": "6"
+      }
+    },
+    {
+      "name": "bhuiyan_5",
+      "file": "bhuiyan_master.py",
+      "group": "bh_b",
+      "interval_seconds": 300,
+      "env": {
+        "BHUIYAN_SHARD": "5",
+        "BHUIYAN_SHARDS": "6"
+      }
+    },
+    {
+      "name": "bhuiyan_6",
+      "file": "bhuiyan_master.py",
+      "group": "bh_b",
+      "interval_seconds": 300,
+      "env": {
+        "BHUIYAN_SHARD": "6",
+        "BHUIYAN_SHARDS": "6"
+      }
+    },
+    {
+      "name": "bhunaksha",
+      "file": "bhunaksha_scraper.py",
+      "group": "bhunaksha",
+      "interval_seconds": 300
+    }
   ],
   "nettest_urls": [
     "https://abhilekh.cgbse.nic.in/",
