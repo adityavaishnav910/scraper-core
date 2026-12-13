@@ -1825,7 +1825,7 @@ def main():
         i = 0
 
         def _dpv_worker(entry):
-            nonlocal i
+            nonlocal i, time_list
             uid, pwd = entry
             if uid == '__PHASE2__':
                 print("\n" + "-" * 60)
