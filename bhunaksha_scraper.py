@@ -53,7 +53,9 @@ CHROMEDRIVER = (__import__("shutil").which("chromedriver") or "/usr/local/share/
 
 MAX_SEQ_RETRIES = 5
 SAMPLE_SIZE = 10
-GRID_STEP_PX = 18
+GRID_STEP_PX = int(os.environ.get("BHUNAKSHA_GRID_STEP", "18"))
+STATE_DIR = os.environ.get("STATE_DIR", "state")
+DONE_FILE = os.path.join(STATE_DIR, "bhunaksha_done.txt")
 
 
 # ---------------------------------------------------------------
@@ -483,22 +485,47 @@ def load_targets():
     return []
 
 
+def _village_key(t):
+    return f'{t["district"]}|{t["tehsil"]}|{t["ri"]}|{t["village"]}'
+
+
+def load_done_villages():
+    if not os.path.exists(DONE_FILE):
+        return set()
+    return {l.strip() for l in open(DONE_FILE, encoding="utf-8") if l.strip()}
+
+
+def save_done_village(t):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    with open(DONE_FILE, "a", encoding="utf-8") as f:
+        f.write(_village_key(t) + "\n")
+
+
 def main():
     targets = load_targets()
     if not targets:
         tg_send_text("[BhuNaksha] bhunaksha_villages.json nahi mila ya khali hai -- kuch process nahi hua")
         return
+    done = load_done_villages()
+    todo = [t for t in targets if _village_key(t) not in done]
+    print(f"Kul {len(targets)} village | ho chuke {len(done)} | baaki {len(todo)}")
+    if not todo:
+        tg_send_text("[BhuNaksha] saare villages pehle se ho chuke hain.")
+        return
     driver = make_driver()
 
     def worker(t):
         try:
-            return run_village(driver, t["district"], t["tehsil"], t["ri"], t["village"])
+            ok = run_village(driver, t["district"], t["tehsil"], t["ri"], t["village"])
+            if ok:
+                save_done_village(t)
+            return ok
         except Exception as e:
             tg_send_error_shot(driver, f"{t}: {type(e).__name__}: {e}")
             return False
 
     try:
-        retry_then_sample(targets, worker)
+        retry_then_sample(todo, worker)
     finally:
         driver.quit()
 
