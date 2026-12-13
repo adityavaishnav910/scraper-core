@@ -817,7 +817,7 @@ def login(driver):
         print("\n[!] Login page tak nahi pahunch paya.")
         save_debug(driver)
         db_error(f"UDISE {USERNAME}: Login page tak nahi pahunch paya.")
-        raise SystemExit("Upar wali [DEBUG] lines mujhe bhejo.")
+        raise RuntimeError("Upar wali [DEBUG] lines mujhe bhejo.")
 
     try:
         WebDriverWait(driver, 60).until(
@@ -831,7 +831,7 @@ def login(driver):
         print("\n[!] Login ke boxes nahi mile.")
         save_debug(driver)
         db_error(f"UDISE {USERNAME}: Login ke boxes nahi mile.")
-        raise SystemExit("Upar wali [DEBUG] lines mujhe bhejo.")
+        raise RuntimeError("Upar wali [DEBUG] lines mujhe bhejo.")
 
     user_box.clear()
     user_box.send_keys(USERNAME)
@@ -848,7 +848,7 @@ def login(driver):
     if not ok:
         save_debug(driver, "udise_login_fail")
         db_error(f"UDISE {USERNAME}: Login fail ho gaya (captcha/credentials check karo).")
-        raise SystemExit("Login fail ho gaya. Dobara try karo.")
+        raise RuntimeError("Login fail ho gaya. Dobara try karo.")
     print("Login ho gaya! Dashboard load ho raha hai...\n")
     time.sleep(6)
     close_popups(driver)

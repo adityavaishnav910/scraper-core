@@ -295,6 +295,11 @@ def process(d, wait, bp):
     path = os.path.join(SHOTS_DIR, f"{bp}.png")
     shot_modal(d, path)
     ok = tg_photo(path, f"BP {bp}", bp=bp)
+    if ok:
+        try:
+            os.remove(path)
+        except Exception:
+            pass
     try:
         js_click(d, d.find_element(By.XPATH, CLOSE_XPATH))
     except Exception:
@@ -402,6 +407,20 @@ def main():
 
     try:
         total_todo = len(todo)
+        BP_COUNT = [0]
+        RESTART_EVERY = int(os.environ.get("CSPDCL_RESTART_EVERY", "250"))
+
+        def _maybe_restart():
+            nonlocal d, wait
+            if BP_COUNT[0] and BP_COUNT[0] % RESTART_EVERY == 0:
+                print(f"    [RESTART] {RESTART_EVERY} BP ho gaye -- Chrome memory bachane "
+                      f"ke liye naya browser shuru kar rahe hain")
+                try:
+                    d.quit()
+                except Exception:
+                    pass
+                d = make_driver()
+                wait = WebDriverWait(d, 25)
 
         def _bp_worker(entry):
             idx, bp = entry
@@ -409,11 +428,17 @@ def main():
             ok, status = run_one_bp(d, wait, bp, timer)
             if not ok:
                 last_pass_queue.append(bp)
+            BP_COUNT[0] += 1
+            _maybe_restart()
             if idx % 10 == 0 or idx == total_todo:
                 print(timer.summary(total_todo))
             return ok
 
-        retry_then_sample(list(enumerate(todo, 1)), _bp_worker)
+        site_down = retry_then_sample(list(enumerate(todo, 1)), _bp_worker) is False
+        if site_down:
+            tg_msg("CSPDCL: site down/blocked detect hua, ye run yahin rok rahe hain (agla scheduled run dobara try karega).")
+            import common.jobdone
+            return
 
         # ---- FINAL LAST-RESORT PASS ----
         if last_pass_queue:
