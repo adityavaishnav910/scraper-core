@@ -374,6 +374,24 @@ def _safe_worker(worker, item):
         return False
 
 
+def iter_bp_chunks(done, chunk_size):
+    """BP_FILE (1.1 crore lines) ko ek saath memory mein load karne ke
+    bajaye chunks mein padhte hain -- low-RAM phone (Termux) par crash na
+    ho. Ek waqt par sirf ek chunk hi RAM mein rehta hai."""
+    chunk = []
+    with open(BP_FILE) as f:
+        for line in f:
+            bp = line.strip()
+            if not bp or bp in done:
+                continue
+            chunk.append(bp)
+            if len(chunk) >= chunk_size:
+                yield chunk
+                chunk = []
+    if chunk:
+        yield chunk
+
+
 def main():
     import datetime
     if not os.path.exists(BP_FILE) or os.path.getsize(BP_FILE) < 1000:
@@ -384,14 +402,11 @@ def main():
             for i in range(10000000):
                 f.write(f"{str(i).zfill(7)}\n")
         print("[GEN] Done: 1,10,00,000 BP numbers likhi gayi.")
-    bps = [l.strip() for l in open(BP_FILE) if l.strip()]
+
     done = load_done()
-    todo = [b for b in bps if b not in done]
-    print(f"Kul {len(bps)} | ho chuke {len(done)} | baaki {len(todo)}")
-    if not todo:
-        import common.jobdone
-        common.jobdone.mark()
-        return
+    CHUNK_SIZE = int(os.environ.get("CSPDCL_CHUNK_SIZE", "2000"))
+    print(f"[CHUNK] {CHUNK_SIZE} BP ke chunks mein process hoga (chalu RAM bachane ke liye)")
+
     if not site_reachable():
         where = "INDIA_PROXY ke saath" if INDIA_PROXY else "bina INDIA_PROXY ke"
         msg = (f"CSPDCL site {where} nahi khul rahi (shayad India ke bahar ka IP block hai). "
@@ -404,40 +419,48 @@ def main():
     wait = WebDriverWait(d, 25)
     timer = Timer()
     last_pass_queue = []   # 3-try ke baad bhi fail -> yahan daalo, sabse last me ek aur try
+    BP_COUNT = [0]
+    RESTART_EVERY = int(os.environ.get("CSPDCL_RESTART_EVERY", "250"))
+    processed_any = False
+
+    def _maybe_restart():
+        nonlocal d, wait
+        if BP_COUNT[0] and BP_COUNT[0] % RESTART_EVERY == 0:
+            print(f"    [RESTART] {RESTART_EVERY} BP ho gaye -- Chrome memory bachane "
+                  f"ke liye naya browser shuru kar rahe hain")
+            try:
+                d.quit()
+            except Exception:
+                pass
+            d = make_driver()
+            wait = WebDriverWait(d, 25)
 
     try:
-        total_todo = len(todo)
-        BP_COUNT = [0]
-        RESTART_EVERY = int(os.environ.get("CSPDCL_RESTART_EVERY", "250"))
+        for chunk in iter_bp_chunks(done, CHUNK_SIZE):
+            processed_any = True
+            total_todo = len(chunk)
+            print(f"\n[CHUNK] naya batch: {total_todo} BP numbers")
 
-        def _maybe_restart():
-            nonlocal d, wait
-            if BP_COUNT[0] and BP_COUNT[0] % RESTART_EVERY == 0:
-                print(f"    [RESTART] {RESTART_EVERY} BP ho gaye -- Chrome memory bachane "
-                      f"ke liye naya browser shuru kar rahe hain")
-                try:
-                    d.quit()
-                except Exception:
-                    pass
-                d = make_driver()
-                wait = WebDriverWait(d, 25)
+            def _bp_worker(entry):
+                idx, bp = entry
+                print(f"[{idx}/{total_todo}] {bp}")
+                ok, status = run_one_bp(d, wait, bp, timer)
+                if not ok:
+                    last_pass_queue.append(bp)
+                BP_COUNT[0] += 1
+                _maybe_restart()
+                if idx % 10 == 0 or idx == total_todo:
+                    print(timer.summary(total_todo))
+                return ok
 
-        def _bp_worker(entry):
-            idx, bp = entry
-            print(f"[{idx}/{total_todo}] {bp}")
-            ok, status = run_one_bp(d, wait, bp, timer)
-            if not ok:
-                last_pass_queue.append(bp)
-            BP_COUNT[0] += 1
-            _maybe_restart()
-            if idx % 10 == 0 or idx == total_todo:
-                print(timer.summary(total_todo))
-            return ok
+            site_down = retry_then_sample(list(enumerate(chunk, 1)), _bp_worker) is False
+            if site_down:
+                tg_msg("CSPDCL: site down/blocked detect hua, ye run yahin rok rahe hain (agla scheduled run dobara try karega).")
+                return
 
-        site_down = retry_then_sample(list(enumerate(todo, 1)), _bp_worker) is False
-        if site_down:
-            tg_msg("CSPDCL: site down/blocked detect hua, ye run yahin rok rahe hain (agla scheduled run dobara try karega).")
+        if not processed_any:
             import common.jobdone
+            common.jobdone.mark()
             return
 
         # ---- FINAL LAST-RESORT PASS ----
@@ -452,10 +475,11 @@ def main():
             if still_failed:
                 tg_msg("In BP numbers me baar baar dikkat aa rahi hai (skip): " + ", ".join(still_failed))
 
-        print("\n" + timer.summary(len(todo)))
-        tg_msg("Saare BP numbers ho gaye.\n" + timer.summary(len(todo)))
+        print("\n" + timer.summary(BP_COUNT[0]))
+        tg_msg("Saare BP numbers ho gaye.\n" + timer.summary(BP_COUNT[0]))
         print("Pura ho gaya.")
-        if not [b for b in bps if b not in load_done()]:
+        remaining = any(True for _ in iter_bp_chunks(load_done(), 1))
+        if not remaining:
             import common.jobdone
             common.jobdone.mark()
     finally:
