@@ -603,8 +603,14 @@ def _ocr_guess_old(path):
 def send_captcha_and_get_reply(driver, roll, year, attempt, force_manual=False):
     """Returns (captcha_text, source). source = "ocr" (script ne khud padha) ya "human" (aapne type kiya)"""
     from selenium.webdriver.common.by import By
-    captcha_img = driver.find_element(
-        By.XPATH, "//a[contains(text(),'Refresh Image')]/preceding::img[1]")
+    from selenium.webdriver.support.ui import WebDriverWait
+    from selenium.webdriver.support import expected_conditions as EC
+    CAPTCHA_XPATH = "//a[contains(text(),'Refresh Image')]/preceding::img[1]"
+    # Page load hote hi turant captcha image dhoondhne ki koshish karte the --
+    # agar image thodi slow render ho (site halki slow ho) to turant
+    # NoSuchElementException aa jaata tha. Ab max 10 sec wait karte hain.
+    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, CAPTCHA_XPATH)))
+    captcha_img = driver.find_element(By.XPATH, CAPTCHA_XPATH)
     shot = os.path.join(SHOTS_DIR, f"_captcha_{roll}_{year}.png")
     captcha_loaded(driver, captcha_img)
     captcha_img.screenshot(shot)
