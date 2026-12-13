@@ -381,6 +381,11 @@ def safe_path(rel):
         return None
     if ".git" in p.relative_to(ROOT).parts:
         return None
+    # /put se khud controller/config overwrite na ho (self-modification
+    # risk agar kabhi OWNER ka Telegram account compromise ho jaaye)
+    rp = p.relative_to(ROOT)
+    if rp == pathlib.Path("runner_main.py") or rp == pathlib.Path("config.json"):
+        return None
     return p
 
 

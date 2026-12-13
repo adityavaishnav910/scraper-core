@@ -356,13 +356,16 @@ def report_error(driver, roll, year, e):
         url = "?"
     print(f"    [ERROR] {roll} / {year}: {msg}\n             URL: {url}")
     if _error_shots_sent < MAX_ERROR_SHOTS:
+        p = os.path.join(SHOTS_DIR, f"_error_{roll}_{year}.png")
         try:
-            p = os.path.join(SHOTS_DIR, f"_error_{roll}_{year}.png")
             driver.save_screenshot(p)
             tg_send_photo(p, caption=f"ERROR {roll}/{year}\n{msg}\n{url}", year=year)
             _error_shots_sent += 1
         except Exception:
             pass
+        finally:
+            try: os.remove(p)
+            except Exception: pass
 
 _LINKS_JS = """return Array.from(document.querySelectorAll('a')).map(a => ({
     href: a.href || '',
@@ -572,10 +575,14 @@ def _ocr_guess_old(path):
         b = ImageOps.expand(b, border=30, fill=255)         # tesseract ko kinara chahiye
         tmp = f"{path}.ocr{t}.png"
         b.save(tmp)
-        out = subprocess.run(
-            ["tesseract", tmp, "stdout", "--psm", "7", "--oem", "1",
-             "-c", "tessedit_char_whitelist=0123456789ABCDEF"],
-            capture_output=True, text=True, timeout=30).stdout
+        try:
+            out = subprocess.run(
+                ["tesseract", tmp, "stdout", "--psm", "7", "--oem", "1",
+                 "-c", "tessedit_char_whitelist=0123456789ABCDEF"],
+                capture_output=True, text=True, timeout=30).stdout
+        finally:
+            try: os.remove(tmp)
+            except Exception: pass
         return re.sub(r"[^0-9A-F]", "", out.upper())
 
     try:
@@ -604,6 +611,8 @@ def send_captcha_and_get_reply(driver, roll, year, attempt, force_manual=False):
 
     if ocr_available() and not force_manual:
         guess = ocr_guess(shot)
+        try: os.remove(shot)
+        except Exception: pass
         if not guess:
             return "", "ocr_unreadable"
         print(f"    [OCR] captcha khud padha: {guess}")
@@ -617,6 +626,8 @@ def send_captcha_and_get_reply(driver, roll, year, attempt, force_manual=False):
            f"Captcha reply karo (seedha channel mein type karo):")
     if not tg_send_photo(shot, caption=cap, year=year):
         raise ConnectionError("net::ERR_TELEGRAM_SEND_FAILED")
+    try: os.remove(shot)
+    except Exception: pass
 
     print(f"    [WAIT] Captcha bheja ({roll}, {year}, try {attempt}) -- channel mein reply karo...")
     text, _ = tg_wait_for_reply(last_id)
@@ -705,13 +716,16 @@ def send_notfound_screenshot(driver, roll, year):
     global _notfound_shots_sent
     if _notfound_shots_sent >= MAX_NOTFOUND_SHOTS:
         return
+    p = os.path.join(SHOTS_DIR, f"_notfound_{roll}_{year}.png")
     try:
-        p = os.path.join(SHOTS_DIR, f"_notfound_{roll}_{year}.png")
         driver.save_screenshot(p)
         tg_send_photo(p, caption=f"NOT FOUND page: {roll} / {year}", year=year)
         _notfound_shots_sent += 1
     except Exception:
         pass
+    finally:
+        try: os.remove(p)
+        except Exception: pass
 
 def probe_roll_registered(driver, wait, roll):
     """Halka probe: sirf sabse naye saal se, 1 captcha try se pata lagata hai
@@ -816,6 +830,8 @@ def process_one(driver, wait, roll):
                     cap = f"Result mil gaya!\nRoll: {roll}\nYear: {year}"
                     if not tg_send_document(shot, caption=cap, year=year):   # document = Telegram compress nahi karta
                         tg_send_photo(shot, caption=cap, year=year)
+                    try: os.remove(shot)
+                    except Exception: pass
                     print(f"    [FOUND] {roll} -> {year}")
                     save_progress(roll, f"FOUND_{year}")
                     PREFERRED_YEAR = year

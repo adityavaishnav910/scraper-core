@@ -193,16 +193,11 @@ def find_last_valid_boundary(check_fn, low, high):
 # ---------------- TELEGRAM ----------------
 import sys as _s, os as _o, re as _re
 _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
-from rotator import Rotator
-ROT = Rotator(1)
-_LASTK = [None]
+# purana Rotator hamesha "dummy" token deta tha (dead stub, kabhi kaam
+# nahi karta tha) -- ab seedha asli BOT_TOKEN (TG_API) use karte hain,
+# jaisa baaki scripts (cgbse/cspdcl/dpv) mein already hai.
 def _api_for(txt):
-    m = _re.search(r"Khasra\s+(\S+)", txt or "")
-    if m and m.group(1) != _LASTK[0]:
-        if _LASTK[0] is not None:
-            ROT.advance()
-        _LASTK[0] = m.group(1)
-    return "https://api.telegram.org/bot" + ROT.token()
+    return TG_API
 
 DB_BOT_TOKEN  = os.environ.get("DB_BOT_TOKEN", "")
 OWNER_CHAT_ID = os.environ.get("OWNER_CHAT_ID", "")
