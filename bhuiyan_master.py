@@ -947,6 +947,48 @@ def probe_base_registered(d, wait, base):
             raise
         return False
 
+
+def smart_scan_bases(d, wait, bases, extra_seq=5, sample_size=10):
+    """Sequential scan karte hain jab tak registered base milte rahein.
+    extra_seq lagatar miss hone par sample_size random bases test karo --
+    wahan bhi sab miss to is gram mein baaki sab skip (agle gram/tehsil/
+    jila par shift hoga). Beech mein kahin mila to phir se sequential scan.
+    Return: (confirmed_bases, skipped_count)."""
+    import random
+    n = len(bases)
+    confirmed = []
+    i = 0
+    miss_streak = 0
+    skipped_count = 0
+    checked = set()
+    while i < n:
+        base = bases[i]
+        checked.add(base)
+        if probe_base_registered(d, wait, base):
+            confirmed.append(base)
+            miss_streak = 0
+            i += 1
+            continue
+        miss_streak += 1
+        i += 1
+        if miss_streak < extra_seq:
+            continue
+        pool = [b for b in bases[i:] if b not in checked]
+        if not pool:
+            break
+        sample = random.sample(pool, min(sample_size, len(pool)))
+        hit = False
+        for b in sample:
+            checked.add(b)
+            if probe_base_registered(d, wait, b):
+                confirmed.append(b)
+                hit = True
+        if not hit:
+            skipped_count += n - len(checked)
+            break
+        miss_streak = 0
+    return confirmed, skipped_count
+
 def type_and_pick(d, base, sub):
     from selenium.webdriver.common.keys import Keys
     for _ in range(3):
@@ -1206,15 +1248,17 @@ def a_process_gram(d, wait, dist, teh, gram, done):
 
     if MODE == "test":
         bases = bases[:1]
-    elif len(bases) > SMART_FILTER_MIN_BASES:
-        print(f"[A] [SMART FILTER] {kp}: {len(bases)} base -- binary search...")
-        boundary = find_last_valid_boundary(
-            lambda idx: probe_base_registered(d, wait, bases[idx]), 0, len(bases) - 1)
-        if boundary is None:
-            print("[A] [SMART FILTER] pehla base registered nahi mila -- poori list normal chalegi.")
-        else:
-            print(f"[A] [SMART FILTER] registered 0..{boundary} ({boundary+1}/{len(bases)})")
-            bases = bases[:boundary + 1]
+    else:
+        SCAN_EXTRA_SEQ = int(os.environ.get("BHUIYAN_SCAN_EXTRA_SEQ", "5"))
+        SCAN_SAMPLE_SIZE = int(os.environ.get("BHUIYAN_SCAN_SAMPLE_SIZE", "10"))
+        if len(bases) > SCAN_SAMPLE_SIZE:
+            print(f"[A] [SMART SCAN] {kp}: {len(bases)} base -- pehle registered base "
+                  f"dhoondh rahe hain (seq +{SCAN_EXTRA_SEQ} -> sample {SCAN_SAMPLE_SIZE})...")
+            confirmed, skipped = smart_scan_bases(
+                d, wait, bases, extra_seq=SCAN_EXTRA_SEQ, sample_size=SCAN_SAMPLE_SIZE)
+            print(f"[A] [SMART SCAN] {len(confirmed)}/{len(bases)} base registered mile "
+                  f"({skipped} skip kiye -- lagatar {SCAN_EXTRA_SEQ}+sample {SCAN_SAMPLE_SIZE} sab khaali)")
+            bases = confirmed
 
     print(f"[A] {kp}: base {len(bases)}")
     timer = Timer()
