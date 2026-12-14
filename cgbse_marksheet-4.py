@@ -609,8 +609,31 @@ def send_captcha_and_get_reply(driver, roll, year, attempt, force_manual=False):
     # Page load hote hi turant captcha image dhoondhne ki koshish karte the --
     # agar image thodi slow render ho (site halki slow ho) to turant
     # NoSuchElementException aa jaata tha. Ab max 10 sec wait karte hain.
-    WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, CAPTCHA_XPATH)))
-    captcha_img = driver.find_element(By.XPATH, CAPTCHA_XPATH)
+    try:
+        WebDriverWait(driver, 10).until(EC.presence_of_element_located((By.XPATH, CAPTCHA_XPATH)))
+        captcha_img = driver.find_element(By.XPATH, CAPTCHA_XPATH)
+    except Exception as _dbg_e:
+        print("    [DEBUG-CAPTCHA] CAPTCHA_XPATH nahi mila:", type(_dbg_e).__name__)
+        try:
+            imgs = driver.execute_script(
+                "return Array.from(document.querySelectorAll('img')).map(i => i.src);")
+            print("    [DEBUG-CAPTCHA] saare <img> src:", imgs)
+        except Exception as _e2:
+            print("    [DEBUG-CAPTCHA] img list error:", _e2)
+        try:
+            links = driver.execute_script(
+                "return Array.from(document.querySelectorAll('a')).map(a => (a.innerText||a.textContent||'').trim()).filter(t => t.length);")
+            print("    [DEBUG-CAPTCHA] saare <a> text:", links)
+        except Exception as _e3:
+            print("    [DEBUG-CAPTCHA] link list error:", _e3)
+        try:
+            p = os.path.join(SHOTS_DIR, f"_debugcap_{roll}_{year}.png")
+            driver.save_screenshot(p)
+            tg_send_photo(p, caption="DEBUG captcha page", year=year)
+            os.remove(p)
+        except Exception as _e4:
+            print("    [DEBUG-CAPTCHA] screenshot error:", _e4)
+        raise
     shot = os.path.join(SHOTS_DIR, f"_captcha_{roll}_{year}.png")
     captcha_loaded(driver, captcha_img)
     captcha_img.screenshot(shot)
