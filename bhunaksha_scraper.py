@@ -54,6 +54,11 @@ CHROMEDRIVER = (__import__("shutil").which("chromedriver") or "/usr/local/share/
 MAX_SEQ_RETRIES = 5
 SAMPLE_SIZE = 10
 GRID_STEP_PX = int(os.environ.get("BHUNAKSHA_GRID_STEP", "18"))
+# Coarse scan step = GRID_STEP_PX * COARSE_FACTOR. Pehle isi bade step se
+# scan karte hain -- jahan aas-paas ke coarse points same khasra dein, wahan
+# andar fine-scan nahi karte (ek hi plot hai, waqt bachta hai). Jahan boundary
+# lage (alag khasra ya khali mila) wahi block fine GRID_STEP_PX se scan hota hai.
+COARSE_FACTOR = int(os.environ.get("BHUNAKSHA_COARSE_FACTOR", "4"))
 STATE_DIR = os.environ.get("STATE_DIR", "state")
 DONE_FILE = os.path.join(STATE_DIR, "bhunaksha_done.txt")
 
@@ -417,33 +422,79 @@ def read_plot_info(driver):
     return None
 
 
-def discover_plots_by_grid(driver, grid_step=GRID_STEP_PX):
-    """Map ke upar grid-click karke har plot ka Plot Info kholna, khasra
-    numbers collect karna (duplicate skip, jitter-retry)."""
+def discover_plots_by_grid(driver, grid_step=GRID_STEP_PX, coarse_factor=COARSE_FACTOR):
+    """Coarse-to-fine scan: pehle bade (coarse) step se click karo. Jahan
+    aas-paas ke coarse points same khasra dein (matlab ek hi bade plot ke
+    andar hain), wahan andar fine-scan nahi karte -- time bachta hai. Jahan
+    koi boundary lage (padosi coarse point alag khasra ya khali mila), sirf
+    wahi chhota block fine grid_step se dobara scan hota hai.
+    Trade-off: agar ek bahut chhota plot poore ke poore ek coarse block ke
+    andar chhup gaya aur uske charo aas-paas ke coarse points sab same bade
+    plot ka khasra de dein, to wo chhota plot miss ho sakta hai (bilkul usi
+    tarah jaise Bhuiyan ke smart-scan mein sample na milne par skip hota hai).
+    Agar aisa laga ki plots chhoot rahe hain, BHUNAKSHA_COARSE_FACTOR ko 1
+    set karke (ya kam karke) purana (poora exhaustive) tarika wapas mil jaata hai."""
     seen_khasra = set()
     results = []
     canvas = driver.find_element(By.CSS_SELECTOR, "#map canvas")
     w = canvas.size["width"]
     h = canvas.size["height"]
 
-    for y in range(0, h, grid_step):
-        for x in range(0, w, grid_step):
-            for jitter in [(0, 0), (5, 0), (-5, 0), (0, 5), (0, -5)]:
-                try:
-                    ActionChains(driver).move_to_element_with_offset(
-                        canvas, x - w // 2 + jitter[0], y - h // 2 + jitter[1]
-                    ).click().perform()
-                    time.sleep(0.4)
-                    info = read_plot_info(driver)
-                    if info:
-                        m = re.search(r"खसरा\s*नंबर\s*[:：]\s*([^\n]+)", info)
-                        khasra = m.group(1).strip() if m else None
-                        if khasra and khasra not in seen_khasra:
-                            seen_khasra.add(khasra)
-                            results.append({"khasra": khasra, "info": info, "x": x, "y": y})
-                        break
-                except Exception:
-                    continue
+    def click_and_read(x, y):
+        for jitter in [(0, 0), (5, 0), (-5, 0), (0, 5), (0, -5)]:
+            try:
+                ActionChains(driver).move_to_element_with_offset(
+                    canvas, x - w // 2 + jitter[0], y - h // 2 + jitter[1]
+                ).click().perform()
+                time.sleep(0.4)
+                info = read_plot_info(driver)
+                if info:
+                    m = re.search(r"खसरा\s*नंबर\s*[:：]\s*([^\n]+)", info)
+                    khasra = m.group(1).strip() if m else None
+                    return khasra, info
+            except Exception:
+                continue
+        return None, None
+
+    def record(khasra, info, x, y):
+        if khasra and khasra not in seen_khasra:
+            seen_khasra.add(khasra)
+            results.append({"khasra": khasra, "info": info, "x": x, "y": y})
+
+    coarse_step = max(grid_step * max(coarse_factor, 1), grid_step)
+    coarse_cache = {}
+
+    def coarse_at(x, y):
+        if x < 0 or y < 0 or x >= w or y >= h:
+            return None
+        key = (x, y)
+        if key in coarse_cache:
+            return coarse_cache[key]
+        khasra, info = click_and_read(x, y)
+        coarse_cache[key] = khasra
+        record(khasra, info, x, y)
+        return khasra
+
+    if coarse_step <= grid_step:
+        for y in range(0, h, grid_step):
+            for x in range(0, w, grid_step):
+                khasra, info = click_and_read(x, y)
+                record(khasra, info, x, y)
+        return results
+
+    for cy in range(0, h, coarse_step):
+        for cx in range(0, w, coarse_step):
+            center = coarse_at(cx, cy)
+            right = coarse_at(cx + coarse_step, cy)
+            below = coarse_at(cx, cy + coarse_step)
+            corner = coarse_at(cx + coarse_step, cy + coarse_step)
+            uniform = (center is not None and center == right == below == corner)
+            if uniform:
+                continue
+            for fy in range(cy, min(cy + coarse_step, h), grid_step):
+                for fx in range(cx, min(cx + coarse_step, w), grid_step):
+                    khasra, info = click_and_read(fx, fy)
+                    record(khasra, info, fx, fy)
     return results
 
 
