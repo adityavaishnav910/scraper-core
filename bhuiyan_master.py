@@ -932,11 +932,26 @@ def autocomplete_list(d, timeout=6):
 def only_sub_numbers(items, base):
     return list(dict.fromkeys([s for s in items if s == base or s.startswith(base + "/")]))
 
+def setup_a_fast(d, timeout_s=12):
+    """setup_a jaisa hi, lekin probe_base_registered ke liye -- sirf 1 koshish,
+    chhota timeout (12 sec, 60 nahi), retry-sleep nahi. Maksad: agar site slow/
+    down ho to turant pata chal jaaye (fail-fast), har probe 60-180 sec na le --
+    warna smart-scan ek gram mein hi aadha ghanta tak fasa reh sakta hai."""
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+    from selenium.webdriver.support.ui import WebDriverWait as _W
+    d.get(URL_A)
+    _W(d, timeout_s).until(EC.presence_of_element_located((By.ID, "ddlDist")))
+    return True
+
 def probe_base_registered(d, wait, base):
-    """Halka check: ye base khasra number system me registered hai ya nahi."""
+    """Halka check: ye base khasra number system me registered hai ya nahi.
+    setup_a (60 sec x 3 try) ki jagah setup_a_fast (12 sec x 1 try) use karte
+    hain -- ye sirf ek quick existence-check hai, poora reliable fetch nahi,
+    isliye fail-fast theek hai (galat "nahi mila" lagne par bhi seq/sample
+    logic aage khud sambhal leta hai)."""
     try:
-        if not setup_a(d, wait):
-            return False
+        setup_a_fast(d)
         box = get_khasra_box(d)
         box.clear()
         box.send_keys(base)
